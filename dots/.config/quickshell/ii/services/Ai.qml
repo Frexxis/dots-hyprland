@@ -23,6 +23,7 @@ Singleton {
     property Component geminiApiStrategy: GeminiApiStrategy {}
     property Component openaiApiStrategy: OpenAiApiStrategy {}
     property Component mistralApiStrategy: MistralApiStrategy {}
+    property Component claudeApiStrategy: ClaudeCliStrategy {}
     readonly property string interfaceRole: "interface"
     readonly property string apiKeyEnvVarName: "API_KEY"
 
@@ -345,6 +346,16 @@ Singleton {
             "key_get_link": "https://openrouter.ai/settings/keys",
             "key_get_description": Translation.tr("**Pricing**: free. Data use policy varies depending on your OpenRouter account settings.\n\n**Instructions**: Log into OpenRouter account, go to Keys on the topright menu, click Create API Key"),
         }),
+        "claude-code": aiModelComponent.createObject(this, {
+            "name": "Claude Code (CLI)",
+            "icon": "terminal-symbolic",
+            "description": Translation.tr("Local CLI | Anthropic's Claude with file/code tools\nUses Claude Code CLI for streaming responses"),
+            "homepage": "https://claude.ai/claude-code",
+            "endpoint": "local-cli",
+            "model": "claude-code",
+            "requires_key": false,
+            "api_format": "claude",
+        }),
     }
     property var modelList: Object.keys(root.models)
     property var currentModelId: Persistent.states?.ai?.model || modelList[0]
@@ -353,8 +364,30 @@ Singleton {
         "openai": openaiApiStrategy.createObject(this),
         "gemini": geminiApiStrategy.createObject(this),
         "mistral": mistralApiStrategy.createObject(this),
+        "claude": claudeApiStrategy.createObject(this),
     }
     property ApiStrategy currentApiStrategy: apiStrategies[models[currentModelId]?.api_format || "openai"]
+
+    Component.onDestruction: {
+        // Destroy API strategies
+        const strategies = Object.values(apiStrategies || {});
+        strategies.forEach(strategy => {
+            if (strategy && strategy.destroy) strategy.destroy();
+        });
+
+        // Destroy all model objects to prevent memory leaks
+        const modelObjects = Object.values(models || {});
+        modelObjects.forEach(model => {
+            if (model && model.destroy) model.destroy();
+        });
+
+        // Destroy all message objects
+        const ids = messageIDs || [];
+        ids.forEach(id => {
+            const message = messageByID[id];
+            if (message && message.destroy) message.destroy();
+        });
+    }
 
     Connections {
         target: Config
@@ -396,6 +429,8 @@ Singleton {
     }
 
     function addModel(modelName, data) {
+        const existingModel = root.models[modelName];
+        if (existingModel) existingModel.destroy();
         root.models[modelName] = aiModelComponent.createObject(this, data);
     }
 
@@ -510,9 +545,11 @@ Singleton {
     function removeMessage(index) {
         if (index < 0 || index >= messageIDs.length) return;
         const id = root.messageIDs[index];
+        const message = root.messageByID[id];
         root.messageIDs.splice(index, 1);
         root.messageIDs = [...root.messageIDs];
         delete root.messageByID[id];
+        if (message) message.destroy();
     }
 
     function addApiKeyAdvice(model) {
@@ -610,6 +647,11 @@ Singleton {
     }
 
     function clearMessages() {
+        const ids = root.messageIDs;
+        ids.forEach(id => {
+            const message = root.messageByID[id];
+            if (message) message.destroy();
+        });
         root.messageIDs = [];
         root.messageByID = ({});
         root.tokenCount.input = -1;
@@ -672,6 +714,18 @@ Singleton {
             const id = idForMessage(requester.message);
             root.messageIDs = [...root.messageIDs, id];
             root.messageByID[id] = requester.message;
+
+            /* Check if strategy uses direct CLI execution (e.g., Claude Code CLI) */
+            if (requester.currentStrategy.usesDirectExecution()) {
+                const toolsForRequest = root.tools[model.api_format]?.[root.currentTool] ?? [];
+                requester.command = requester.currentStrategy.buildCommand(
+                    model, filteredMessageArray, root.systemPrompt,
+                    root.temperature, toolsForRequest, root.pendingFilePath
+                );
+                root.pendingFilePath = "";
+                requester.running = true;
+                return; // Skip curl script logic
+            }
 
             /* Build header string for curl */ 
             let headerString = Object.entries(requestHeaders)

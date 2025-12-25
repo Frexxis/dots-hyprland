@@ -21,6 +21,7 @@ Singleton {
     property bool wifiScanning: false
     property bool wifiConnecting: connectProc.running
     property WifiAccessPoint wifiConnectTarget
+    property WifiAccessPoint pendingReconnectTarget: null
     readonly property list<WifiAccessPoint> wifiNetworks: []
     readonly property WifiAccessPoint active: wifiNetworks.find(n => n.active) ?? null
     readonly property list<var> friendlyWifiNetworks: [...wifiNetworks].sort((a, b) => {
@@ -87,6 +88,7 @@ Singleton {
     function changePassword(network: WifiAccessPoint, password: string, username = ""): void {
         // TODO: enterprise wifi with username
         network.askingPassword = false;
+        root.pendingReconnectTarget = network;
         changePasswordProc.exec({
             "environment": {
                 "PASSWORD": password
@@ -114,13 +116,15 @@ Singleton {
         stderr: SplitParser {
             onRead: line => {
                 // print("err:", line)
-                if (line.includes("Secrets were required")) {
+                if (line.includes("Secrets were required") && root.wifiConnectTarget) {
                     root.wifiConnectTarget.askingPassword = true
                 }
             }
         }
         onExited: (exitCode, exitStatus) => {
-            root.wifiConnectTarget.askingPassword = (exitCode !== 0)
+            if (root.wifiConnectTarget) {
+                root.wifiConnectTarget.askingPassword = (exitCode !== 0)
+            }
             root.wifiConnectTarget = null
         }
     }
@@ -134,9 +138,20 @@ Singleton {
 
     Process {
         id: changePasswordProc
-        onExited: { // Re-attempt connection after changing password
-            connectProc.running = false
-            connectProc.running = true
+        onExited: (exitCode, exitStatus) => { // Re-attempt connection after changing password
+            if (exitCode !== 0) return;
+            reconnectAfterPasswordTimer.restart();
+        }
+    }
+
+    Timer {
+        id: reconnectAfterPasswordTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (!root.pendingReconnectTarget) return;
+            root.connectToWifiNetwork(root.pendingReconnectTarget);
+            root.pendingReconnectTarget = null;
         }
     }
 

@@ -343,6 +343,15 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                         statusText: Ai.tokenCount.total
                         description: Translation.tr("Total token count\nInput: %1\nOutput: %2").arg(Ai.tokenCount.input).arg(Ai.tokenCount.output)
                     }
+                    StatusSeparator {
+                        visible: Ai.currentApiStrategy?.totalCost > 0
+                    }
+                    StatusItem {
+                        visible: Ai.currentApiStrategy?.totalCost > 0
+                        icon: "payments"
+                        statusText: "$" + (Ai.currentApiStrategy?.totalCost ?? 0).toFixed(4)
+                        description: Translation.tr("Session cost (USD)\nThis session: $%1").arg((Ai.currentApiStrategy?.sessionCost ?? 0).toFixed(4))
+                    }
                 }
             }
 

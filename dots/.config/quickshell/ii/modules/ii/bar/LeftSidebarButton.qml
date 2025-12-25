@@ -32,13 +32,6 @@ RippleButton {
         }
     }
 
-    Connections {
-        target: Booru
-        function onResponseFinished() {
-            if (GlobalStates.sidebarLeftOpen) return;
-            root.showPing = true;
-        }
-    }
 
     Connections {
         target: GlobalStates

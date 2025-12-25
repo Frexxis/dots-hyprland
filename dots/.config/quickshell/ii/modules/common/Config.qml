@@ -85,7 +85,47 @@ Singleton {
 
             property JsonObject policies: JsonObject {
                 property int ai: 1 // 0: No | 1: Yes | 2: Local
-                property int weeb: 1 // 0: No | 1: Open | 2: Closet
+            }
+
+            property JsonObject developer: JsonObject {
+                property JsonObject git: JsonObject {
+                    property string repoPath: "" // empty = auto-detect
+                    property int refreshInterval: 5000 // ms, only when Git tab is active
+                }
+
+                property JsonObject projects: JsonObject {
+                    property int refreshInterval: 15000 // ms, only when Projects tab is active
+                    property int maxItems: 200
+                    property list<string> favorites: []
+                }
+
+                property JsonObject commands: JsonObject {
+                    property list<var> commands: [
+                        {
+                            "label": "Reload Hyprland",
+                            "icon": "refresh",
+                            "cmd": "hyprctl reload",
+                            "terminal": false
+                        },
+                        {
+                            "label": "Open config.json",
+                            "icon": "settings",
+                            "cmd": "xdg-open ~/.config/illogical-impulse/config.json",
+                            "terminal": false
+                        },
+                        {
+                            "label": "Open actions folder",
+                            "icon": "folder_open",
+                            "cmd": "xdg-open ~/.config/illogical-impulse/actions",
+                            "terminal": false
+                        }
+                    ]
+                }
+
+                property JsonObject system: JsonObject {
+                    property string diskPath: "/"
+                    property int diskRefreshInterval: 60000 // ms, only when System tab is active
+                }
             }
 
             property JsonObject ai: JsonObject {
@@ -341,11 +381,6 @@ Singleton {
 
             property JsonObject language: JsonObject {
                 property string ui: "auto" // UI language. "auto" for system locale, or specific language code like "zh_CN", "en_US"
-                property JsonObject translator: JsonObject {
-                    property string engine: "auto" // Run `trans -list-engines` for available engines. auto should use google
-                    property string targetLanguage: "auto" // Run `trans -list-all` for available languages
-                    property string sourceLanguage: "auto"
-                }
             }
 
             property JsonObject launcher: JsonObject {
@@ -486,20 +521,8 @@ Singleton {
 
             property JsonObject sidebar: JsonObject {
                 property bool keepRightSidebarLoaded: true
-                property JsonObject translator: JsonObject {
-                    property bool enable: false
-                    property int delay: 300 // Delay before sending request. Reduces (potential) rate limits and lag.
-                }
                 property JsonObject ai: JsonObject {
                     property bool textFadeIn: false
-                }
-                property JsonObject booru: JsonObject {
-                    property bool allowNsfw: false
-                    property string defaultProvider: "yandere"
-                    property int limit: 20
-                    property JsonObject zerochan: JsonObject {
-                        property string username: "[unset]"
-                    }
                 }
                 property JsonObject cornerOpen: JsonObject {
                     property bool enable: true

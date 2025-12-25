@@ -18,6 +18,14 @@ ListView {
     // Accumulated scroll destination so wheel deltas stack while animating
     property real scrollTargetY: 0
 
+    // Cleanup on destruction to prevent memory leaks
+    Component.onDestruction: {
+        // Reset model to release delegate references
+        model = null;
+        // Stop any running animations
+        scrollTargetY = 0;
+    }
+
     property real touchpadScrollFactor: Config?.options.interactions.scrolling.touchpadScrollFactor ?? 100
     property real mouseScrollFactor: Config?.options.interactions.scrolling.mouseScrollFactor ?? 50
     property real mouseScrollDeltaThreshold: Config?.options.interactions.scrolling.mouseScrollDeltaThreshold ?? 120
@@ -69,85 +77,111 @@ ListView {
     }
 
     add: Transition {
-        animations: animateAppearance ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: popin ? "opacity,scale" : "opacity",
-                from: 0,
-                to: 1,
-            }),
-        ] : []
+        NumberAnimation {
+            properties: root.popin ? "opacity,scale" : "opacity"
+            from: root.animateAppearance ? 0 : 1
+            to: 1
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
 
     addDisplaced: Transition {
-        animations: animateAppearance ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "y",
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: popin ? "opacity,scale" : "opacity",
-                to: 1,
-            }),
-        ] : []
+        NumberAnimation {
+            property: "y"
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            properties: root.popin ? "opacity,scale" : "opacity"
+            to: 1
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
-    
+
     displaced: Transition {
-        animations: root.animateMovement ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "y",
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: "opacity,scale",
-                to: 1,
-            }),
-        ] : []
+        NumberAnimation {
+            property: "y"
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            properties: "opacity,scale"
+            to: 1
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
 
     move: Transition {
-        animations: root.animateMovement ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "y",
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: "opacity,scale",
-                to: 1,
-            }),
-        ] : []
+        NumberAnimation {
+            property: "y"
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            properties: "opacity,scale"
+            to: 1
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
+
     moveDisplaced: Transition {
-        animations: root.animateMovement ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "y",
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: "opacity,scale",
-                to: 1,
-            }),
-        ] : []
+        NumberAnimation {
+            property: "y"
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            properties: "opacity,scale"
+            to: 1
+            duration: root.animateMovement ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
 
     remove: Transition {
-        animations: animateAppearance ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "x",
-                to: root.width + root.removeOvershoot,
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "opacity",
-                to: 0,
-            })
-        ] : []
+        NumberAnimation {
+            property: "x"
+            to: root.width + root.removeOvershoot
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            property: "opacity"
+            to: root.animateAppearance ? 0 : 1
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
 
     // This is movement when something is removed, not removing animation!
-    removeDisplaced: Transition { 
-        animations: animateAppearance ? [
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                property: "y",
-            }),
-            Appearance?.animation.elementMove.numberAnimation.createObject(this, {
-                properties: "opacity,scale",
-                to: 1,
-            }),
-        ] : []
+    removeDisplaced: Transition {
+        NumberAnimation {
+            property: "y"
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+        NumberAnimation {
+            properties: "opacity,scale"
+            to: 1
+            duration: root.animateAppearance ? Appearance.animation.elementMove.duration : 0
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
     }
 }

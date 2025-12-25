@@ -114,6 +114,31 @@ ColumnLayout {
                         text: Translation.tr("Save to Downloads")
                     }
                 }
+                AiMessageControlButton {
+                    id: runInTerminalButton
+                    visible: ["bash", "sh", "zsh", "fish", "command"].includes(root.segmentLang)
+                    buttonIcon: activated ? "check" : "play_arrow"
+
+                    onClicked: {
+                        // Run script in terminal
+                        const scriptContent = segmentContent;
+                        Quickshell.execDetached(["kitty", "--hold", "-e", "bash", "-c", scriptContent]);
+                        runInTerminalButton.activated = true;
+                        runInTerminalTimer.restart();
+                    }
+
+                    Timer {
+                        id: runInTerminalTimer
+                        interval: 1500
+                        repeat: false
+                        onTriggered: {
+                            runInTerminalButton.activated = false
+                        }
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("Run in terminal")
+                    }
+                }
             }
         }
     }

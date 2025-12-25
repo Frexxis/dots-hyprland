@@ -12,14 +12,12 @@ Item {
     required property var scopeRoot
     property int sidebarPadding: 10
     anchors.fill: parent
-    property bool aiChatEnabled: Config.options.policies.ai !== 0
-    property bool translatorEnabled: Config.options.sidebar.translator.enable
-    property bool animeEnabled: Config.options.policies.weeb !== 0
-    property bool animeCloset: Config.options.policies.weeb === 2
     property var tabButtonList: [
-        ...(root.aiChatEnabled ? [{"icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
-        ...(root.translatorEnabled ? [{"icon": "translate", "name": Translation.tr("Translator")}] : []),
-        ...((root.animeEnabled && !root.animeCloset) ? [{"icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
+        {"icon": "neurology", "name": Translation.tr("Intelligence")},
+        {"icon": "account_tree", "name": Translation.tr("Git")},
+        {"icon": "folder_open", "name": Translation.tr("Projects")},
+        {"icon": "terminal", "name": Translation.tr("Commands")},
+        {"icon": "monitoring", "name": Translation.tr("System")}
     ]
     property int tabCount: swipeView.count
 
@@ -83,9 +81,19 @@ Item {
                 }
 
                 contentChildren: [
-                    ...((root.aiChatEnabled || (!root.translatorEnabled && !root.animeEnabled)) ? [aiChat.createObject()] : []),
-                    ...(root.translatorEnabled ? [translator.createObject()] : []),
-                    ...(root.animeEnabled ? [anime.createObject()] : [])
+                    aiChat.createObject(),
+                    gitWidget.createObject(null, {
+                        "active": Qt.binding(() => swipeView.currentIndex === 1 && GlobalStates.sidebarLeftOpen)
+                    }),
+                    projectSwitcher.createObject(null, {
+                        "active": Qt.binding(() => swipeView.currentIndex === 2 && GlobalStates.sidebarLeftOpen)
+                    }),
+                    quickCommands.createObject(null, {
+                        "active": Qt.binding(() => swipeView.currentIndex === 3 && GlobalStates.sidebarLeftOpen)
+                    }),
+                    systemMonitor.createObject(null, {
+                        "active": Qt.binding(() => swipeView.currentIndex === 4 && GlobalStates.sidebarLeftOpen)
+                    })
                 ]
             }
         }
@@ -94,14 +102,26 @@ Item {
             id: aiChat
             AiChat {}
         }
+
         Component {
-            id: translator
-            Translator {}
+            id: gitWidget
+            GitWidget {}
         }
+
         Component {
-            id: anime
-            Anime {}
+            id: projectSwitcher
+            ProjectSwitcher {}
         }
-        
+
+        Component {
+            id: quickCommands
+            QuickCommands {}
+        }
+
+        Component {
+            id: systemMonitor
+            SystemMonitor {}
+        }
+
     }
 }

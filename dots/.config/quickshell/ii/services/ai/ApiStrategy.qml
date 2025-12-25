@@ -9,4 +9,8 @@ QtObject {
     function reset() { } // Reset any internal state if needed
     function buildScriptFileSetup(filePath) { return "" } // Default: no setup
     function finalizeScriptContent(scriptContent: string): string { return scriptContent } // Optionally modify/finalize script
+
+    // Direct CLI execution support (for Claude Code CLI)
+    function usesDirectExecution(): bool { return false } // Override in strategies that use direct CLI
+    function buildCommand(model: AiModel, messages, systemPrompt: string, temperature: real, tools: list<var>, filePath: string): list<string> { return [] }
 }
